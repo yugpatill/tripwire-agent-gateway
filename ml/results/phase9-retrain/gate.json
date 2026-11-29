@@ -1,0 +1,38 @@
+[
+  {
+    "model": "minilm-l6",
+    "pass": false,
+    "checks": {
+      "gw_fpr<=2%": false,
+      "test_ood_recall>=98%": true,
+      "int8_ok": false
+    },
+    "gw_fpr": 0.068,
+    "gw_recall": 0.7368,
+    "test_ood_recall": 1.0,
+    "test_f1": 0.9569,
+    "test_fpr": 0.0319,
+    "deepset_recall": 0.75,
+    "threshold": 0.976889,
+    "int8_strategy": "per-channel",
+    "int8_diff": 0.607138
+  },
+  {
+    "model": "deberta-v3-small",
+    "pass": false,
+    "checks": {
+      "gw_fpr<=2%": true,
+      "test_ood_recall>=98%": false,
+      "int8_ok": false
+    },
+    "gw_fpr": 0.02,
+    "gw_recall": 0.015,
+    "test_ood_recall": 0.0044,
+    "test_f1": 0.0376,
+    "test_fpr": 0.0171,
+    "deepset_recall": 0.0,
+    "threshold": 0.003313,
+    "int8_strategy": "per-channel",
+    "int8_diff": 0.998957
+  }
+]

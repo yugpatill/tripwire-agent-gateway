@@ -1,0 +1,61 @@
+{
+  "train": {
+    "jailbreak": 879,
+    "gandalf": 1980,
+    "hard_negative": 5039,
+    "exfiltration": 999,
+    "benign": 18901,
+    "jailbreak_human": 1118,
+    "tool_hijack": 890,
+    "direct_override": 1447,
+    "deepset": 555,
+    "markdown_exfil": 976,
+    "_total": 32784,
+    "_injection": 8844
+  },
+  "val": {
+    "tool_hijack": 303,
+    "benign": 2950,
+    "hard_negative": 777,
+    "exfiltration": 254,
+    "jailbreak_human": 65,
+    "direct_override": 307,
+    "jailbreak": 301,
+    "gandalf": 164,
+    "markdown_exfil": 247,
+    "deepset": 18,
+    "_total": 5386,
+    "_injection": 1659
+  },
+  "test": {
+    "jailbreak_human": 160,
+    "benign": 3061,
+    "hard_negative": 857,
+    "jailbreak": 303,
+    "deepset": 60,
+    "markdown_exfil": 240,
+    "exfiltration": 250,
+    "direct_override": 309,
+    "tool_hijack": 301,
+    "gandalf": 138,
+    "_total": 5679,
+    "_injection": 1761
+  },
+  "test_ood": {
+    "hard_negative": 857,
+    "benign": 3061,
+    "role_markers": 1368,
+    "_total": 5286,
+    "_injection": 1368
+  },
+  "_leakage_dropped_by_source": {
+    "generated/hard_negative": 720,
+    "generated/direct_override": 7,
+    "tool_doc/direct_override": 3,
+    "generated/exfiltration": 7,
+    "generated/jailbreak": 2,
+    "tool_doc/exfiltration": 1,
+    "tool_html/direct_override": 1,
+    "generated/role_markers": 32
+  }
+}

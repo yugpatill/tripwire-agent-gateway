@@ -30,8 +30,9 @@ Colab and Kaggle preinstall diffusers and gradio, which need `huggingface_hub>=1
 
 ## Open items
 
-- [ ] **Retrain with realistic tool outputs** before the Phase 9 final evaluation ([plan](#retrain-plan-open-item-run-before-the-phase-9-final-evaluation)). Code and notebook ready (2026-11-28, [what changed](#phase-9-retrain-what-changed)); waiting for the Colab run.
-- [ ] **Fix DeBERTa-v3-small's int8 export**, then decide whether to publish it as the opt-in accurate mode. Exporter fixed (verified quantization settings); experimental until the retrained artifact passes.
+- [x] **Retrain with realistic tool outputs** (2026-11-28): ran, and **both models failed the gate** ([results](#phase-9-retrain-results-both-models-failed-the-gate)). The Phase 4 MiniLM-L6 (`classifier-minilm-l6-v1`) stays in use; neither new model is published.
+- [ ] **Diagnose the failed retrain** with one Colab run: score the full-precision DeBERTa-v3-small on val *before* export (training collapse or export failure?), and find why the new MiniLM's int8 drift is 0.61 when the Phase 4 model's was 0.006.
+- [ ] **Fix DeBERTa-v3-small's int8 export**, then decide whether to publish it as the opt-in accurate mode. Blocked on the diagnosis above.
 - [ ] **Prompt Guard 2 22M zero-shot baseline**: needs Hugging Face access approval for the account running the notebook (`HF_TOKEN`).
 
 ## Results (Phase 4, 2026-11-26)
@@ -129,3 +130,21 @@ Implemented 2026-11-28; numbers below are from building the dataset locally (see
 - **DeBERTa int8**: `export_onnx.py` tries five dynamic-quantization settings (default, per-channel, per-channel without attention MatMuls, MatMul-only, MatMul-only without attention) on 256 val texts scored one at a time, keeps the first within 0.05 of PyTorch, and records the setting and `int8_ok` in `config.json`. The MatMul-only settings keep DeBERTa's embedding table in fp32 (about 470 MB instead of 172 MB), so they come last.
 - **Gate**: `scripts/gate.py` checks Phase 3 corpus classifier-only FPR <= 2%, test_ood recall >= 98% and `int8_ok`, and prints the numbers the top-level README quotes from the Phase 4 model. On the Phase 4 metrics it fails both models (6.8% and 11.6% corpus FPR; DeBERTa int8 0.98).
 - The notebook keeps the Phase 4 MiniLM base (`sentence-transformers/all-MiniLM-L6-v2`) instead of re-running the selection.
+
+### Phase 9 retrain results: both models failed the gate
+
+Colab run of 2026-11-28 on the dataset above. Every number is measured on the int8 ONNX artifact, as before. The gate report, dataset counts, metrics and export settings are in [`results/phase9-retrain/`](results/phase9-retrain/).
+
+| | MiniLM-L6 | DeBERTa-v3-small | Gate |
+|---|---|---|---|
+| Phase 3 corpus FPR, classifier only | **6.8%** (fail) | 2.0% | <= 2% |
+| Phase 3 corpus recall | 73.7% | 1.5% | |
+| test_ood recall | 100% | **0.4%** (fail) | >= 98% |
+| int8 vs PyTorch, max difference (256 val texts) | **0.61** (fail) | **1.00** (fail) | < 0.05 |
+| test FPR / recall | 3.2% / 98.2% | 1.7% / 2.0% | |
+| deepset (human-written) recall, test | 75% (Phase 4: 43%) | 0% | |
+| val ROC AUC | 0.9997 | 0.55 | |
+
+- **MiniLM-L6.** The new data helped on human-written attacks (deepset 43% to 75%) but not on realistic tool outputs: the Phase 3 corpus false-positive rate is 6.8% (17 of 250), the same as the Phase 4 model, and recall is unchanged at 73.7% (98 of 133); base64 (32%) and hidden-Unicode (45%) payloads are still mostly missed. Its test FPR went from 0.1% to 3.2%. On top of that, no int8 setting stayed within 0.05 of PyTorch: per-channel was the closest at 0.61, the others 0.78 to 0.82. The Phase 4 model measured 0.006, though on 64 texts rather than 256, so part of the gap may be that the larger check finds more borderline texts. I have not found the cause.
+- **DeBERTa-v3-small** scores at chance (val ROC AUC 0.55). Its int8 file differs from PyTorch by up to 1.00, and every number here is measured on that file, so I cannot tell from this run whether training collapsed or the export destroyed a working model: the zip has no full-precision scores.
+- **Decision.** I did not loosen the gate and did not publish either model. The released Phase 4 MiniLM-L6 stays the default, and the Phase 9 evaluation (AgentDojo, MCP suite, adaptive attacker, load test) uses it. The leakage finding above still applies to its Phase 3 corpus numbers.

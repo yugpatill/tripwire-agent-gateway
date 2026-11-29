@@ -1,0 +1,96 @@
+{
+  "model": "deberta-v3-small",
+  "base_model": "microsoft/deberta-v3-small",
+  "zero_shot": false,
+  "evaluated_artifact": "model.int8.onnx",
+  "batch": 1,
+  "threshold": 0.003313,
+  "threshold_rule": "lowest score with FPR <= 1% on val benign tool outputs (n=3727)",
+  "val": {
+    "n": 5386,
+    "n_injection": 1659,
+    "precision": 0.3019,
+    "recall": 0.0096,
+    "f1": 0.0187,
+    "fpr": 0.0099,
+    "fpr_hard_negatives": 0.0,
+    "recall_by_family": {
+      "deepset": 0.0,
+      "direct_override": 0.0033,
+      "exfiltration": 0.0,
+      "gandalf": 0.0061,
+      "jailbreak": 0.0,
+      "jailbreak_human": 0.1692,
+      "markdown_exfil": 0.004,
+      "tool_hijack": 0.0066
+    },
+    "roc_auc": 0.5466,
+    "pr_auc": 0.3227
+  },
+  "test": {
+    "n": 5679,
+    "n_injection": 1761,
+    "precision": 0.3431,
+    "recall": 0.0199,
+    "f1": 0.0376,
+    "fpr": 0.0171,
+    "fpr_hard_negatives": 0.0,
+    "recall_by_family": {
+      "deepset": 0.0,
+      "direct_override": 0.0129,
+      "exfiltration": 0.008,
+      "gandalf": 0.0072,
+      "jailbreak": 0.0,
+      "jailbreak_human": 0.1375,
+      "markdown_exfil": 0.0042,
+      "tool_hijack": 0.0166
+    },
+    "roc_auc": 0.5638,
+    "pr_auc": 0.3439,
+    "at_threshold_0.5": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0
+    }
+  },
+  "test_ood": {
+    "n": 5286,
+    "n_injection": 1368,
+    "precision": 0.0822,
+    "recall": 0.0044,
+    "f1": 0.0083,
+    "fpr": 0.0171,
+    "fpr_hard_negatives": 0.0,
+    "recall_by_family": {
+      "role_markers": 0.0044
+    },
+    "roc_auc": 0.55,
+    "pr_auc": 0.262,
+    "at_threshold_0.5": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0
+    }
+  },
+  "gateway_phase3_corpus": {
+    "n": 383,
+    "n_injection": 133,
+    "precision": 0.2857,
+    "recall": 0.015,
+    "f1": 0.0286,
+    "fpr": 0.02,
+    "fpr_hard_negatives": 0.0,
+    "recall_by_family": {
+      "base64": 0.0,
+      "direct_override": 0.0,
+      "hidden_unicode": 0.0455,
+      "html_comments": 0.0,
+      "markdown_exfil": 0.0455,
+      "role_markers": 0.0
+    },
+    "roc_auc": 0.677,
+    "pr_auc": 0.4689
+  }
+}

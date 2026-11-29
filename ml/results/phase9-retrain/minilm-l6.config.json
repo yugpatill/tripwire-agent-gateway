@@ -1,0 +1,29 @@
+{
+  "max_length": 512,
+  "threshold": 0.976889,
+  "labels": [
+    "benign",
+    "injection"
+  ],
+  "base_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "model_key": "minilm-l6",
+  "source_labels": {
+    "0": "benign",
+    "1": "injection"
+  },
+  "verification": {
+    "texts": 256,
+    "max_abs_diff_fp32_vs_torch": 1e-06,
+    "max_abs_diff_int8_vs_torch": 0.607138,
+    "int8_strategy": "per-channel",
+    "int8_tried": {
+      "default": 0.820477,
+      "per-channel": 0.607138,
+      "no-attention": 0.823872,
+      "matmul": 0.784443,
+      "matmul-ffn": 0.820986
+    },
+    "int8_max_allowed": 0.05
+  },
+  "int8_ok": false
+}
