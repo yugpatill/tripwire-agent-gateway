@@ -81,6 +81,7 @@ Numbers and method: [detection.md](detection.md).
 1. **Policy tests are approximate.** `POST /v1/policies/test` replays recorded calls with the labels and session facts stored at the time, but not rate-limit counters, and it leaves out calls recorded before those facts were stored. A policy that changes tool trust levels changes labels only for new traffic, so its effect on old calls is understated.
 2. **The demo account sees real data.** It is read-only and secrets are redacted, but it sees tool arguments, prompts and results. On a public deployment, point the console at demo traffic only, or disable the demo account (leave `DEMO_READONLY_PASSWORD` unset in production).
 3. **Evaluations show placeholder numbers until results are imported.** A fresh database has no `eval_runs`; the page says so on every chart until `tripwire evals import` loads the files in `evals/results/`.
+4. **The hosted demo is a recording.** The GitHub Pages site plays committed replays and shows a read-only snapshot of a seeded gateway. Its times are shifted to look recent, filters and paging run in the browser over the snapshot, and testing an edited policy, deciding approvals, custom attacks and live runs all need the self-hosted gateway.
 
 ## Evaluation (Phase 9)
 

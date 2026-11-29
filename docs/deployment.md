@@ -1,6 +1,16 @@
 # Deployment
 
-Full deployment guide (Vercel web, Railway/Fly.io gateway, Helm chart) is written in Phase 10. This file tracks deployment constraints decided so far.
+This file tracks deployment constraints decided so far. The hosted demo is a static site; the gateway itself is self-hosted (Quickstart in the README).
+
+## Static demo (GitHub Pages)
+
+https://yugpatill.github.io/tripwire-agent-gateway/ is the web app built in **demo mode**: no gateway behind it, no API keys, no server code. It costs nothing to host.
+
+- **Build flag**: `NEXT_PUBLIC_DEMO=1` with `NEXT_PUBLIC_BASE_PATH=/tripwire-agent-gateway`. `next.config.ts` then turns on `output: "export"`, the base path and trailing slashes, and turns off Cache Components and Partial Prefetching, which a static export cannot use. Without the flag the app is unchanged and talks to a gateway (`NEXT_PUBLIC_API_URL`).
+- **Data**: the typed API client gets a recorded gateway as its `fetch` (`web/lib/demo/gateway.ts`). It answers the console's reads from `web/public/demo/` (filters and paging run in the browser), refuses every write with 403, and shifts recorded timestamps so the newest event reads as a minute ago. Playground runs play from the committed replays at their recorded pace. Every page shows a "Recorded demo" badge; custom attacks, live runs and sign-in are off.
+- **Snapshot**: `gateway/scripts/export_demo_snapshot.py` signs in to a running gateway as the read-only demo account and saves every console read, the policy test of the active policy, the evaluation results and the playground replays. Before writing anything it runs every string through the gateway's secrets detector and checks for API keys, tokens, JWTs, password fields, private addresses, compose hostnames and local paths; it fails on any hit, except text that appears verbatim in the committed playground fixtures (the fictional `ghp_FAKE...` token, `/home/user/...` paths), which it lists. To refresh it: `make dev`, seed the demo data, then `cd gateway && uv run python scripts/export_demo_snapshot.py --out ../web/public/demo`.
+- **Replays**: `web/scripts/sync-replays.mjs` rebuilds the demo's playground runs from `gateway/src/tripwire/playground/replays/` with the gateway's own default-variant rule, so a new replay reaches the site without a new snapshot.
+- **Deploy**: `.github/workflows/pages.yml` runs on every push to `main` that touches `web/`, the replays or the workflow: sync replays, build, check the export (no secret-like values), upload, deploy. Repository setting: Settings, Pages, Build and deployment, Source: **GitHub Actions**.
 
 ## Gateway runtime image
 

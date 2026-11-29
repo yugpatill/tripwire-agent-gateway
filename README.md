@@ -5,7 +5,10 @@ A security gateway that sits between an LLM agent and its tools, and blocks the 
 [![gateway](https://github.com/yugpatill/tripwire-agent-gateway/actions/workflows/gateway.yml/badge.svg)](https://github.com/yugpatill/tripwire-agent-gateway/actions/workflows/gateway.yml)
 [![web](https://github.com/yugpatill/tripwire-agent-gateway/actions/workflows/web.yml/badge.svg)](https://github.com/yugpatill/tripwire-agent-gateway/actions/workflows/web.yml)
 [![sdk](https://github.com/yugpatill/tripwire-agent-gateway/actions/workflows/sdk.yml/badge.svg)](https://github.com/yugpatill/tripwire-agent-gateway/actions/workflows/sdk.yml)
+[![pages](https://github.com/yugpatill/tripwire-agent-gateway/actions/workflows/pages.yml/badge.svg)](https://github.com/yugpatill/tripwire-agent-gateway/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Live demo: [yugpatill.github.io/tripwire-agent-gateway](https://yugpatill.github.io/tripwire-agent-gateway/).** The hosted demo plays recorded runs and a read-only snapshot of the console; live runs and your own attacks need the self-hosted gateway ([Quickstart](#quickstart)).
 
 ![An agent reads a poisoned web page. Unprotected, it emails the attacker. Through Tripwire, the same call is blocked and the "Why?" drawer shows the taint path.](docs/images/demo.gif)
 
