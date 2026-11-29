@@ -57,8 +57,16 @@ class Settings(BaseSettings):
     playground_max_concurrent: int = 4
     # The playground always runs under this policy, whatever the active policy is.
     playground_policy_path: str = "policies/demo.yaml"
-    # Use the first X-Forwarded-For address as the visitor IP (only behind a proxy you run).
+    # Proxies you run in front of the gateway. 0: the client IP is the TCP peer.
+    # N: the client IP is the address the outermost of your N proxies appended to
+    # X-Forwarded-For (the N-th entry from the right); entries to its left were
+    # sent by the client and are ignored, so they cannot be spoofed.
+    tripwire_trusted_proxy_hops: int = Field(default=0, ge=0, le=10)
+    # Deprecated: same as TRIPWIRE_TRUSTED_PROXY_HOPS=1 when the hops are not set.
     playground_trust_forwarded: bool = False
+    # Requests per minute per client IP on routes that need no API key or sign-in
+    # (playground, /v1/auth). 0 turns the limit off.
+    tripwire_public_rate_limit_per_min: int = Field(default=120, ge=0)
 
     anthropic_api_key: SecretStr = SecretStr("")
     openai_api_key: SecretStr = SecretStr("")
@@ -66,6 +74,12 @@ class Settings(BaseSettings):
     otel_exporter_otlp_endpoint: str = ""
     log_level: str = "INFO"
     log_json: bool = True
+
+    @property
+    def proxy_hops(self) -> int:
+        if self.tripwire_trusted_proxy_hops:
+            return self.tripwire_trusted_proxy_hops
+        return 1 if self.playground_trust_forwarded else 0
 
     @field_validator(
         "cors_origins", "tripwire_mcp_allowed_hosts", "tripwire_mcp_allowed_origins", mode="before"

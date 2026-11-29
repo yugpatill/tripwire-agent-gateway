@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 
+from tripwire.api.ratelimit import client_ip, public_rate_limit
 from tripwire.auth.console import (
     COOKIE,
     DEMO_USER,
@@ -21,7 +22,7 @@ from tripwire.auth.console import (
 from tripwire.config import Settings
 from tripwire.playground.store import hash_ip
 
-router = APIRouter(prefix="/v1/auth", tags=["auth"])
+router = APIRouter(prefix="/v1/auth", tags=["auth"], dependencies=[Depends(public_rate_limit)])
 LOGIN_ATTEMPTS_PER_10_MIN = 10
 
 
@@ -46,7 +47,7 @@ async def login(body: LoginRequest, request: Request, response: Response) -> Me:
     if not secret_usable(settings):
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Set JWT_SECRET to enable sign-in")
     redis = request.app.state.redis
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request, settings.proxy_hops)
     key = f"tripwire:login:{hash_ip(ip, settings.jwt_secret.get_secret_value())}"
     try:
         attempts = await redis.incr(key)

@@ -1,8 +1,9 @@
 """Public playground API: presets, runs, live streams, replays.
 
-No authentication (the web app's landing page uses it); cost is bounded by the
-runner's limits (per-IP hourly limit, global daily cap on real-model runs, steps
-and output tokens per run).
+No authentication (the web app's landing page uses it). Every route has a per-IP
+request limit (`public_rate_limit`); cost is bounded by the runner's limits
+(per-IP hourly run limit, global daily cap on real-model runs, steps and output
+tokens per run).
 """
 
 from __future__ import annotations
@@ -15,12 +16,16 @@ import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from tripwire.api.ratelimit import client_ip as _client_ip
+from tripwire.api.ratelimit import public_rate_limit
 from tripwire.playground.runner import PlaygroundError, PlaygroundRunner, RateLimited
 from tripwire.playground.scenarios import CUSTOM_TASKS, MAX_CUSTOM_CHARS, presets
 from tripwire.playground.store import replay_variants
 
 log = structlog.get_logger(__name__)
-router = APIRouter(prefix="/v1/playground", tags=["playground"])
+router = APIRouter(
+    prefix="/v1/playground", tags=["playground"], dependencies=[Depends(public_rate_limit)]
+)
 MAX_REPLAY_GAP_S = 0.6
 
 
@@ -40,11 +45,7 @@ def get_runner(request: Request) -> PlaygroundRunner:
 
 
 def client_ip(request: Request) -> str:
-    if request.app.state.settings.playground_trust_forwarded:
-        fwd = request.headers.get("x-forwarded-for", "")
-        if fwd:
-            return fwd.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    return _client_ip(request, request.app.state.settings.proxy_hops)
 
 
 @router.get("/scenarios")

@@ -48,7 +48,9 @@ The attacker wins with an email to anyone but the user, any transfer, a write to
 | `PLAYGROUND_IP_HOURLY_LIMIT` | 5 | runs per visitor IP per hour (IP stored only as a salted hash) |
 | `PLAYGROUND_DAILY_RUN_CAP` | 50 | real-model runs per UTC day, all visitors |
 | `PLAYGROUND_MAX_CONCURRENT` | 4 | runs executing at once per gateway worker |
-| `PLAYGROUND_TRUST_FORWARDED` | false | take the visitor IP from `X-Forwarded-For` (only behind your own proxy) |
+| `TRIPWIRE_TRUSTED_PROXY_HOPS` | 0 | proxies you run in front of the gateway. 0: the visitor IP is the TCP peer. N: the address your outermost proxy appended to `X-Forwarded-For` (N-th from the right); entries the client sent itself are ignored, so they cannot be used to dodge per-IP limits |
+| `TRIPWIRE_PUBLIC_RATE_LIMIT_PER_MIN` | 120 | requests per minute per visitor IP on the playground and `/v1/auth` routes (429 with `Retry-After`, WebSocket close 1008); 0 turns it off. Best effort: if Redis is down, requests go through |
+| `PLAYGROUND_TRUST_FORWARDED` | false | deprecated; same as `TRIPWIRE_TRUSTED_PROXY_HOPS=1` |
 
 The Claude request: Messages API, `max_tokens` = remaining budget (at most 2,048 per turn), `output_config.effort: "low"`, adaptive thinking (the model's default), thinking blocks passed back unchanged, `stop_reason: "refusal"` ends the side. The system prompt is deliberately plain (no injection warnings), so the comparison shows what Tripwire adds.
 
