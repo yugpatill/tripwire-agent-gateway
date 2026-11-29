@@ -263,7 +263,7 @@ Orderings: trust `trusted < untrusted < untrusted_origin < suspicious`; confiden
 | GET | /tools | (console user or operator key) | tools with pin status, risk score, findings, pending change |
 | POST | /tools/{name}/approve | (console admin or operator key) | re-pin the latest manifest after review |
 | GET | /metrics/summary | | counts by action, top rules, latency percentiles |
-| GET | /evals | | newest eval run per suite and config from `eval_runs`; `placeholder: true` with synthetic numbers until Phase 9 imports results |
+| GET | /evals | | newest eval run per suite and config from `eval_runs`; `placeholder: true` with synthetic numbers until results are imported (`tripwire evals import`) |
 | POST | /auth/login, /auth/logout; GET /auth/me, /auth/demo | `{username, password}` | console session cookie; see [console.md](console.md) |
 | GET | /events, /sessions/{id}/trace, /metrics/summary | filters | console reads, secrets redacted |
 | POST | /playground/run | `{scenario_id}` or `{custom: {...}}` | `{run_id, unprotected_session_id, protected_session_id}` |

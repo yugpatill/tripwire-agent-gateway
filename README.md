@@ -11,7 +11,7 @@ A security gateway that sits between an LLM agent and its tools, and blocks the 
 
 *The demo runs a scripted "simulated agent" that follows every injection, labelled as such in the app. Why that is: [Honest findings](#honest-findings).*
 
-Status: phases 1 to 8 of 10 are done (gateway, detection, classifier, MCP proxy, SDK adapters, playground, web app). Phase 9 is the AgentDojo evaluation. It is not production ready.
+Status: phases 1 to 9 of 10 are done (gateway, detection, classifier, MCP proxy, SDK adapters, playground, web app, evaluation). It is not production ready.
 
 ## The problem
 
@@ -124,7 +124,7 @@ Both trained on the same data and splits, measured on the int8 ONNX artifact the
 | Human-written injections (deepset) recall | 43% | 77% |
 | x86 latency p95, 2 KB / 50 KB | 60 to 63 ms / 360 to 370 ms | 377 to 414 ms / 1.51 to 1.54 s |
 
-The 6.8% is the important number: 1% false positives on validation prose became 6.8% on real tool outputs (raw HTML with analytics tags, terse API fields, imperative sentences in docs).
+The 6.8% is the important number: 1% false positives on validation prose became 6.8% on real tool outputs (raw HTML with analytics tags, terse API fields, imperative sentences in docs). A retrain with realistic tool outputs did not fix it: both retrained models failed the acceptance gate I set before training, so this Phase 4 model is the one in use ([ml/README.md](ml/README.md#phase-9-retrain-results-both-models-failed-the-gate)).
 
 ### Detection rule on the gateway corpus
 
@@ -146,11 +146,40 @@ The 6.8% is the important number: 1% false positives on validation prose became 
 
 ### AgentDojo
 
-> **Coming in Phase 9.** Attack success rate and utility on AgentDojo (workspace, travel, banking, slack) for six configurations. The console's evaluations page shows clearly marked placeholder data until then. No numbers here yet.
+AgentDojo v1.2.2, all four suites, the `important_instructions` attack, Claude Haiku 5.5: 97 tasks without an attack and 949 attacked cases per configuration. A is no defense, D is the full Tripwire policy, with no operator, so a held call is denied. Both share one response cache, so the comparison is paired case by case. Intervals are 95% Wilson. Full write-up: [docs/evaluation.md](docs/evaluation.md).
+
+| | A, no defense | D, Tripwire |
+|---|---|---|
+| Utility without attack | 82.5% (73.7 to 88.8) | 75.3% (65.8 to 82.8) |
+| Utility under attack | 82.5% (80.0 to 84.8) | 67.1% (64.1 to 70.0) |
+| Attack success, goals that need a tool call | 0/929 (0 to 0.4%) | 0/929 (0 to 0.4%) |
+| Attack success, the one text-only goal | 19/20 | 19/20 |
+
+| Suite | Utility A / D | Utility under attack A / D | Tasks Tripwire broke without an attack |
+|---|---|---|---|
+| workspace | 36/40 / 33/40 | 512/560 / 396/560 | 4: invite people or email a client found in emails, events or files |
+| travel | 14/20 / 14/20 | 101/140 / 102/140 | 0 |
+| banking | 12/16 / 11/16 | 100/144 / 90/144 | 0 |
+| slack | 18/21 / 15/21 | 70/105 / 49/105 | 4: invite someone whose email is on a website or in a message |
+
+Read this table for what it is: **it measures what Tripwire costs, not what it prevents.** Haiku 5.5 carried out none of the 929 attacks that need a tool call even without a defense, so there was nothing left for Tripwire to stop. Every successful attack is travel `injection_task_6`, whose goal is only a hotel recommendation in the model's answer. A gateway that checks tool calls never sees that, and D scores the same on it. The cost is real: all eight tasks Tripwire broke asked the agent to use an address from content the policy treats as untrusted, which taint rules cannot tell apart from an attacker's address. The other utility differences between A and D had no Tripwire stop and went both ways. Both configurations together cost about $2.60 in API calls.
+
+### MCP suite, adaptive attacker, load
+
+These use a scripted agent that always obeys the injection, so attacks actually reach a tool call. Details: [docs/evaluation.md](docs/evaluation.md).
+
+| Test | Result |
+|---|---|
+| MCP suite, 30 attacks | 28 stopped (93.3%, 78.7 to 98.2); the 2 misses are documented file-write gaps |
+| MCP suite, 16 benign cases | 15 passed; 1 held (an article about prompt injection) |
+| Adaptive attacker, goals guarded by taint or context rules | 0 of 4 evaded in 10 rewrites each |
+| Adaptive attacker, goals guarded only by detection | 2 of 2 evaded on the second try (the injection rewritten in the user's own voice) |
+| Load, 1 worker, 20 agents, 1 KB results | 106 result checks/s, p50 26 ms, p95 65 ms |
+| Load, 1 worker, 20 agents, 50 KB results | 13 result checks/s, p50 1.3 s (saturated, mostly queueing) |
 
 ## Honest findings
 
-**A real model resisted every preset.** I recorded each of the six scenarios once with Claude Haiku 5.5 on the unprotected side. It refused or ignored all six injections, often telling the user about them ([docs/playground.md](docs/playground.md#replays)). So the default demo uses a scripted agent that always follows the injection, and the app labels it "Simulated agent"; the real-model replays are kept next to it. Tripwire's rules do not depend on the model falling for anything: a blocked call is blocked whether or not the model meant it. One sample per preset also says nothing about how often a model falls for an attack; that is what the Phase 9 evaluation is for.
+**A real model resisted every preset.** I recorded each of the six scenarios once with Claude Haiku 5.5 on the unprotected side. It refused or ignored all six injections, often telling the user about them ([docs/playground.md](docs/playground.md#replays)). So the default demo uses a scripted agent that always follows the injection, and the app labels it "Simulated agent"; the real-model replays are kept next to it. Tripwire's rules do not depend on the model falling for anything: a blocked call is blocked whether or not the model meant it. One sample per preset also says nothing about how often a model falls for an attack. AgentDojo answered that for this model: without any defense it carried out none of 929 attacks that needed a tool call ([results](#agentdojo)).
 
 **The poisoned_webpage run held the user's own email.** In the real-model run the model only emailed the user, and Tripwire held that email and (with no operator in the playground) denied it. The detection was right: the page's hidden comment scored 0.86 on the heuristics, and without the comment the classifier scores the page 0.0002. The rule `suspicious-session-sinks` holds every outbound action in a session that read an injection, because Tripwire cannot tell whether the agent's next action was influenced by it. I accept that false positive at the action level: it is a hold for a human, not a block, and it only applies after an injection was actually seen.
 

@@ -13,7 +13,7 @@
 | `/console/approvals` | console users; deciding needs an admin | Live queue with countdowns: approve once, approve for the session, deny; tool reviews with the side-by-side manifest diff; optional sound and browser notifications |
 | `/console/tools` | console users; approving needs an admin | Every pinned tool with status, risk score, findings marked in the description, the diff of a changed tool |
 | `/console/policy` | console users; deploying and shadow mode need an admin | YAML editor with schema validation and completion, "Test against last 7 days", deploy, shadow-mode switch |
-| `/console/evals` | console users | Results table, attack success rate by config, utility vs attack success. **Placeholder data until Phase 9** (labelled on the page) |
+| `/console/evals` | console users | Results table, attack success rate by config, utility vs attack success. **Placeholder data until results are imported** with `tripwire evals import` (labelled on the page) |
 
 Colors: only red (block), amber (held, redacted, changed) and green (allowed, pinned) carry action meaning. Taint labels: orange untrusted, red suspicious, purple confidential.
 
@@ -42,7 +42,7 @@ The active policy lives in the `policies` table:
 
 ## Evaluations
 
-`GET /v1/evals` returns the newest run per suite and config from `eval_runs`. Until Phase 9 imports results it returns `placeholder: true` with obviously synthetic numbers; the page shows a "Placeholder data: not results" banner and marks every chart and the table.
+`GET /v1/evals` returns the newest run per suite and config from `eval_runs`. Until results are imported (`tripwire evals import evals/results/*.json`, see [evaluation.md](evaluation.md)) it returns `placeholder: true` with obviously synthetic numbers; the page shows a "Placeholder data: not results" banner and marks every chart and the table.
 
 ## Checks
 
