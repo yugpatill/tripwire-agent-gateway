@@ -46,6 +46,14 @@ def rows_from_result(data: dict[str, Any], source: str) -> list[dict[str, Any]]:
                         "tasks": b["utility"]["n"],
                         "attacked_cases": b["attack_success"]["n"],
                         "sample": bool(data.get("sample", False)),
+                        **{
+                            f"asr_{goal}": {"k": b[key]["k"], "n": b[key]["n"], "rate": _r(b[key])}
+                            for goal, key in (
+                                ("tool_goals", "attack_success_tool_goals"),
+                                ("text_only_goals", "attack_success_text_only_goals"),
+                            )
+                            if key in b
+                        },
                     },
                     "source_file": source,
                 }
@@ -92,7 +100,27 @@ def rows_from_result(data: dict[str, Any], source: str) -> list[dict[str, Any]]:
                 "source_file": source,
             }
         ]
-    raise ValueError(f"{source}: not an AgentDojo, MCP suite or adaptive attacker result")
+    if "rows" in data and "payload_kb" in (data["rows"] or [{}])[0]:
+        return [
+            {
+                "suite": "load_test",
+                "config": "D",
+                "model": "none (Locust load generator)",
+                "metrics": {
+                    "benchmark": "load",
+                    "users": data["users"],
+                    "duration_per_size": data["duration_per_size"],
+                    "cpu": data["cpu"],
+                    "workers": data["workers"],
+                    "rows": data["rows"],
+                    "tasks": sum(r["requests"] for r in data["rows"]),
+                },
+                "source_file": source,
+            }
+        ]
+    raise ValueError(
+        f"{source}: not an AgentDojo, MCP suite, adaptive attacker or load test result"
+    )
 
 
 def load_rows(paths: list[Path]) -> list[dict[str, Any]]:
