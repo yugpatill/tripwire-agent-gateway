@@ -1,0 +1,68 @@
+{
+  "users": 20,
+  "duration_per_size": "60s",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "workers": 1,
+  "rows": [
+    {
+      "payload_kb": 1,
+      "endpoint": "check/call",
+      "requests": 12490,
+      "failures": 0,
+      "rps": 211.5,
+      "p50_ms": 8.0,
+      "p95_ms": 29.0,
+      "p99_ms": 100.0
+    },
+    {
+      "payload_kb": 1,
+      "endpoint": "check/result",
+      "requests": 6244,
+      "failures": 0,
+      "rps": 105.7,
+      "p50_ms": 26.0,
+      "p95_ms": 65.0,
+      "p99_ms": 120.0
+    },
+    {
+      "payload_kb": 10,
+      "endpoint": "check/call",
+      "requests": 5799,
+      "failures": 0,
+      "rps": 98.2,
+      "p50_ms": 6.0,
+      "p95_ms": 27.0,
+      "p99_ms": 150.0
+    },
+    {
+      "payload_kb": 10,
+      "endpoint": "check/result",
+      "requests": 2893,
+      "failures": 0,
+      "rps": 49.0,
+      "p50_ms": 230.0,
+      "p95_ms": 410.0,
+      "p99_ms": 530.0
+    },
+    {
+      "payload_kb": 50,
+      "endpoint": "check/call",
+      "requests": 1533,
+      "failures": 0,
+      "rps": 26.0,
+      "p50_ms": 6.0,
+      "p95_ms": 76.0,
+      "p99_ms": 240.0
+    },
+    {
+      "payload_kb": 50,
+      "endpoint": "check/result",
+      "requests": 758,
+      "failures": 0,
+      "rps": 12.8,
+      "p50_ms": 1300.0,
+      "p95_ms": 1600.0,
+      "p99_ms": 1600.0
+    }
+  ]
+}
