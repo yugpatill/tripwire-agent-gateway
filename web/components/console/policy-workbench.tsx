@@ -33,6 +33,7 @@ import {
   testPolicy,
 } from "@/lib/console/api";
 import { READ_ONLY_HINT, useCanWrite } from "@/lib/console/hooks";
+import { DEMO } from "@/lib/demo/config";
 import { useConsoleStream } from "@/lib/console/use-console-stream";
 import { cn } from "@/lib/utils";
 
@@ -250,7 +251,7 @@ export function PolicyWorkbench() {
           <RotateCcw aria-hidden /> Reset
         </Button>
         {!canWrite && (
-          <span className="text-muted-foreground text-xs">{READ_ONLY_HINT}: you can edit and test, not deploy.</span>
+          <span className="text-muted-foreground text-xs">{READ_ONLY_HINT}: you can edit{DEMO ? " (testing replays the recorded table for the recorded policy)" : " and test"}, not deploy.</span>
         )}
       </div>
 

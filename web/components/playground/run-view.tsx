@@ -6,9 +6,11 @@ import { ArrowLeft, Link2, Play, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { DemoNote } from "@/components/demo/demo-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
+import { DEMO } from "@/lib/demo/config";
 import { startRun } from "@/lib/playground/api";
 import type { RunStartedEvent } from "@/lib/playground/types";
 import { useRunStream } from "@/lib/playground/use-run-stream";
@@ -82,12 +84,14 @@ export function RunView({ runId }: { runId: string }) {
           <Button variant="outline" size="sm" onClick={replay} disabled={!complete}>
             <RotateCcw aria-hidden /> Replay
           </Button>
-          {scenario && !scenario.id.startsWith("custom_") && (
+          {!DEMO && scenario && !scenario.id.startsWith("custom_") && (
             <Button size="sm" onClick={runAgain} disabled={busy}>
               <Play aria-hidden /> Run again
             </Button>
           )}
         </div>
+        {isReplay && scenario && <VariantLinks runId={runId} scenarioId={scenario.id} />}
+        <DemoNote />
       </header>
 
       {verdict && (
@@ -121,5 +125,19 @@ export function RunView({ runId }: { runId: string }) {
         ))}
       </div>
     </main>
+  );
+}
+
+/** Links between a preset's recordings: the scripted agent and the real model. */
+function VariantLinks({ runId, scenarioId }: { runId: string; scenarioId: string }) {
+  const live = runId.endsWith("-live");
+  const other = live ? `replay-${scenarioId}-scripted` : `replay-${scenarioId}-live`;
+  return (
+    <p className="text-muted-foreground text-sm">
+      {live ? "Real-model recording (Claude Haiku 5.5). " : "Scripted recording: the agent always follows the injection. "}
+      <Link className="text-foreground underline underline-offset-2" href={`/run/${other}`}>
+        {live ? "See the scripted recording" : "See the real-model recording"}
+      </Link>
+    </p>
   );
 }

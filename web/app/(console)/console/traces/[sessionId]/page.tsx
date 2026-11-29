@@ -3,8 +3,17 @@ import { Suspense } from "react";
 
 import { TraceGraph } from "@/components/console/trace-graph";
 import { Skeleton } from "@/components/ui/skeleton";
+import meta from "@/public/demo/meta.json";
 
 export const metadata: Metadata = { title: "Trace · Tripwire console" };
+
+/**
+ * The sessions in the recorded demo snapshot are prerendered for the static
+ * demo. With a gateway, any session renders on request.
+ */
+export function generateStaticParams() {
+  return meta.trace_ids.map((sessionId) => ({ sessionId }));
+}
 
 async function Loader({ params }: { params: PageProps<"/console/traces/[sessionId]">["params"] }) {
   const { sessionId } = await params;

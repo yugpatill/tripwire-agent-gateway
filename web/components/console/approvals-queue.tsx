@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type ApprovalRecord, decideApproval, fetchApprovals } from "@/lib/console/api";
+import { DEMO } from "@/lib/demo/config";
 import { READ_ONLY_HINT, useCanWrite, useNow } from "@/lib/console/hooks";
 import { useConsoleStream } from "@/lib/console/use-console-stream";
 import { cn } from "@/lib/utils";
@@ -258,9 +259,12 @@ export function ApprovalsQueue() {
         <span className="text-muted-foreground mr-auto flex items-center gap-2 text-sm">
           <span
             aria-hidden
-            className={cn("size-2 rounded-full", status === "open" ? "bg-green-500" : "bg-muted-foreground animate-pulse")}
+            className={cn(
+              "size-2 rounded-full",
+              DEMO ? "bg-amber-500" : status === "open" ? "bg-green-500" : "bg-muted-foreground animate-pulse",
+            )}
           />
-          {status === "open" ? "Live" : "Reconnecting…"} · {items.length} pending
+          {DEMO ? "Recorded" : status === "open" ? "Live" : "Reconnecting…"} · {items.length} pending
         </span>
         <Button variant="outline" size="sm" aria-pressed={sound} onClick={() => setSound(!sound)}>
           {sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />} Sound

@@ -4,9 +4,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { Eye, LogOut } from "lucide-react";
 import { createContext, Suspense, useContext, useEffect } from "react";
 
+import { DemoBadge } from "@/components/demo/demo-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Me, useLogout, useMe } from "@/lib/console/auth";
+import { DEMO } from "@/lib/demo/config";
 
 const MeContext = createContext<Me | null>(null);
 
@@ -25,9 +27,11 @@ export function ConsoleGate({ children }: { children: React.ReactNode }) {
   return (
     <MeContext.Provider value={me ?? null}>
       {/* The current path is request data: read it inside Suspense. */}
-      <Suspense fallback={null}>
-        <LoginRedirect signedOut={!isLoading && me === null} />
-      </Suspense>
+      {!DEMO && (
+        <Suspense fallback={null}>
+          <LoginRedirect signedOut={!isLoading && me === null} />
+        </Suspense>
+      )}
       {children}
     </MeContext.Provider>
   );
@@ -46,6 +50,16 @@ export function UserMenu() {
   const me = useConsoleUser();
   const logout = useLogout();
   const router = useRouter();
+  if (DEMO) {
+    return (
+      <div className="ml-auto flex items-center gap-2 text-sm">
+        <DemoBadge />
+        <Badge variant="outline" title="Nothing can be changed in the recorded demo">
+          <Eye aria-hidden /> Read-only
+        </Badge>
+      </div>
+    );
+  }
   if (!me) return <div className="ml-auto" />;
   return (
     <div className="ml-auto flex items-center gap-2 text-sm">

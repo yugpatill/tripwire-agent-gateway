@@ -3,8 +3,18 @@ import { Suspense } from "react";
 
 import { RunView } from "@/components/playground/run-view";
 import { Skeleton } from "@/components/ui/skeleton";
+import meta from "@/public/demo/meta.json";
 
 export const metadata: Metadata = { title: "Playground run · Tripwire" };
+
+/**
+ * The committed preset replays (`replay-<id>`, `-scripted`, `-live`) are
+ * prerendered: the static demo serves only these. With a gateway, other run ids
+ * (live runs) render on request.
+ */
+export function generateStaticParams() {
+  return meta.runs.map((id) => ({ id }));
+}
 
 function RunSkeleton() {
   return (

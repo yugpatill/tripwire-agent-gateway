@@ -7,6 +7,7 @@ import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DEMO } from "@/lib/demo/config";
 import { type EventFilters, type EventView, fetchEvents } from "@/lib/console/api";
 import { useConsoleStream } from "@/lib/console/use-console-stream";
 
@@ -66,10 +67,14 @@ export function EventsTable() {
         </select>
         <Input aria-label="Tool" placeholder="Tool" className="h-8 w-40" onChange={(e) => set("tool")(e.target.value)} />
         <Input aria-label="Rule" placeholder="Rule id" className="h-8 w-44" onChange={(e) => set("rule_id")(e.target.value)} />
-        <label className="ml-auto flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />
-          Live {live && <span className={status === "open" ? "text-green-500" : "text-muted-foreground"}>({status})</span>}
-        </label>
+        {DEMO ? (
+          <span className="text-muted-foreground ml-auto text-sm">Recorded, no live feed</span>
+        ) : (
+          <label className="ml-auto flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />
+            Live {live && <span className={status === "open" ? "text-green-500" : "text-muted-foreground"}>({status})</span>}
+          </label>
+        )}
       </div>
 
       <div className="overflow-x-auto rounded-lg border">

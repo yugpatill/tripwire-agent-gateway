@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { DEMO, READ_ONLY_NOTE } from "@/lib/demo/config";
+
 import { useMe } from "./auth";
 
 /**
@@ -27,4 +29,4 @@ export function useCanWrite(): boolean {
   return useMe().data?.can_write ?? false;
 }
 
-export const READ_ONLY_HINT = "The demo account is read-only";
+export const READ_ONLY_HINT = DEMO ? READ_ONLY_NOTE : "The demo account is read-only";
