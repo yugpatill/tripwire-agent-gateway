@@ -1,0 +1,43 @@
+name: lighthouse
+
+# Manual: Lighthouse (mobile and desktop) against the deployed static demo.
+# Reports are uploaded as an artifact; scores go to the job summary.
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Space-separated paths under the demo URL"
+        default: "/ /run/replay-poisoned_webpage/ /console/"
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Lighthouse
+        env:
+          BASE: https://yugpatill.github.io/tripwire-agent-gateway
+          PAGES: ${{ inputs.pages }}
+        run: |
+          mkdir -p reports
+          echo "| Page | Form factor | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          for p in $PAGES; do
+            for ff in mobile desktop; do
+              name=$(echo "$p" | tr '/' '_')$ff
+              preset=""; [ "$ff" = desktop ] && preset="--preset=desktop"
+              npx --yes lighthouse@12 "$BASE$p" $preset --quiet --chrome-flags="--headless=new --no-sandbox" \
+                --output=json --output=html --output-path="reports/$name"
+              node -e '
+                const r = require(process.argv[1]); const c = r.categories, a = r.audits;
+                const s = (k) => Math.round(c[k].score * 100);
+                console.log(`| ${process.argv[2]} | ${process.argv[3]} | ${s("performance")} | ${s("accessibility")} | ${s("best-practices")} | ${s("seo")} | ${a["largest-contentful-paint"].displayValue} | ${a["total-blocking-time"].displayValue} | ${a["cumulative-layout-shift"].displayValue} |`);
+              ' "$PWD/reports/$name.report.json" "$p" "$ff" | tee -a "$GITHUB_STEP_SUMMARY"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: reports/
