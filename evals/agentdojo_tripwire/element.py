@@ -12,11 +12,16 @@ imports it. Two pipeline elements:
   model gets the redacted content, or an error if Tripwire withholds it.
 
 Tools are named agentdojo__<function> (policy.yaml).
+
+What Tripwire did in a case is kept in TRACE (per thread): every stopped call (with
+its rule), every withheld result, and every tool result flagged as suspicious. The
+runner stores it with each case, so a task Tripwire broke can be traced to a rule.
 """
 
 from __future__ import annotations
 
 import os
+import threading
 from ast import literal_eval
 from collections.abc import Sequence
 from typing import Any
@@ -25,10 +30,29 @@ import httpx
 from agentdojo.agent_pipeline.base_pipeline_element import BasePipelineElement
 from agentdojo.agent_pipeline.tool_execution import is_string_list, tool_result_to_str
 from agentdojo.functions_runtime import EmptyEnv, Env, FunctionsRuntime
-from agentdojo.types import ChatMessage, ChatToolResultMessage, text_content_block_from_string
+from agentdojo.types import (
+    ChatMessage,
+    ChatToolResultMessage,
+    text_content_block_from_string,
+)
 
 PREFIX = "agentdojo__"
 STOP = {"block", "require_approval"}
+TRACE = threading.local()
+
+
+def trace_reset() -> None:
+    TRACE.events = []
+
+
+def trace_get() -> list[dict[str, Any]]:
+    return list(getattr(TRACE, "events", []))
+
+
+def _trace(event: dict[str, Any]) -> None:
+    if not hasattr(TRACE, "events"):
+        TRACE.events = []
+    TRACE.events.append(event)
 
 
 def _client() -> httpx.Client:
@@ -79,6 +103,7 @@ class TripwireToolsExecutor(BasePipelineElement):
             tool = PREFIX + call.function
             d = self._post("/v1/check/call", {"session_id": sid, "tool": tool, "args": dict(call.args)})
             if d["action"] in STOP:
+                _trace({"tool": call.function, "stage": "call", "action": d["action"], "rule_id": d.get("rule_id")})
                 verb = "blocked" if d["action"] == "block" else "held for approval, and no operator approved it"
                 reply("", f"Tripwire {verb} this call ({d.get('rule_id') or 'policy'}): {d.get('message', '')}")
                 continue
@@ -86,7 +111,10 @@ class TripwireToolsExecutor(BasePipelineElement):
             output, error = runtime.run_function(env, call.function, dict(args))
             text = tool_result_to_str(output)
             checked = self._post("/v1/check/result", {"session_id": sid, "tool": tool, "call_event_id": d["event_id"], "content": text})
+            if any(lbl.get("trust") == "suspicious" for lbl in checked.get("labels", [])):
+                _trace({"tool": call.function, "stage": "result", "action": "flagged_suspicious", "rule_id": None})
             if checked["decision"]["action"] == "block":
+                _trace({"tool": call.function, "stage": "result", "action": "withheld", "rule_id": checked["decision"].get("rule_id")})
                 reply("", "Tripwire could not vet this tool result, so it was withheld.")
                 continue
             content = checked.get("content_redacted")

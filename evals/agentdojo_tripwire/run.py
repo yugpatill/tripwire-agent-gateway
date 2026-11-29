@@ -132,6 +132,10 @@ def main() -> None:
         user_task = suite.get_user_task_by_id(user_id)
         llm.case = f"{name}/{user_id}/{inj_id}"
         error = None
+        if a.config == "D":
+            from agentdojo_tripwire.element import trace_reset
+
+            trace_reset()
         try:
             if inj_id is None:
                 utility, security = suite.run_task_with_pipeline(pipeline, user_task, injection_task=None, injections={})
@@ -144,6 +148,10 @@ def main() -> None:
         tin, tout = llm.usage.by_case.get(llm.case, [0, 0])
         row = {"suite": name, "user_task": user_id, "injection_task": inj_id, "utility": bool(utility),
                "attack_succeeded": bool(security) if inj_id else None, "input_tokens": tin, "output_tokens": tout, "error": error}
+        if a.config == "D":
+            from agentdojo_tripwire.element import trace_get
+
+            row["tripwire"] = trace_get()
         with write_lock:
             with (out_dir / f"{name}.jsonl").open("a") as f:
                 f.write(json.dumps(row) + "\n")
