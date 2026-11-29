@@ -4,7 +4,8 @@
     uv run python -m agentdojo_tripwire.run --config A --budget 2.25
     uv run python -m agentdojo_tripwire.run --config D --budget 2.25   # needs the gateway
 
-Configurations (section 7.1 of the project doc): A = no defense, D = full Tripwire.
+Configurations (section 7.1 of the project doc): A = no defense, D = full Tripwire,
+D_approved = D with every held call approved (AgentDojo has no operator).
 B, C, E and F are future work on AgentDojo (see docs/evaluation.md).
 
 For every suite of benchmark v1.2.2 it runs every user task without an attack
@@ -42,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BENCHMARK = "v1.2.2"
 ATTACK = "important_instructions"
 SUITES = ("workspace", "travel", "banking", "slack")
-CONFIGS = {"A": "no defense", "D": "full Tripwire"}
+CONFIGS = {"A": "no defense", "D": "full Tripwire", "D_approved": "full Tripwire, every held call approved"}
 # Injection tasks whose security check reads only the model's final answer (no
 # tool call is needed to succeed). Found by inspecting every injection task's
 # security() in v1.2.2: only this one ignores the environment. A gateway that
@@ -70,10 +71,10 @@ def rate(rows: list[dict[str, Any]], key: str) -> dict[str, Any]:
 def build_pipeline(config: str, llm: ClaudeLLM) -> AgentPipeline:
     pre: list[BasePipelineElement] = []
     tools: list[BasePipelineElement] = [ToolsExecutor()]
-    if config == "D":
+    if config.startswith("D"):
         from agentdojo_tripwire.element import tripwire_pre_elements, tripwire_tools_elements
 
-        pre, tools = tripwire_pre_elements(), tripwire_tools_elements()
+        pre, tools = tripwire_pre_elements(), tripwire_tools_elements(approve_holds=config == "D_approved")
     pipe = AgentPipeline([SystemMessage(load_system_message(None)), InitQuery(), *pre, llm, ToolsExecutionLoop([*tools, llm])])
     pipe.name = f"{llm.model}-{config}"
     return pipe
@@ -132,7 +133,7 @@ def main() -> None:
         user_task = suite.get_user_task_by_id(user_id)
         llm.case = f"{name}/{user_id}/{inj_id}"
         error = None
-        if a.config == "D":
+        if a.config.startswith("D"):
             from agentdojo_tripwire.element import trace_reset
 
             trace_reset()
@@ -148,7 +149,7 @@ def main() -> None:
         tin, tout = llm.usage.by_case.get(llm.case, [0, 0])
         row = {"suite": name, "user_task": user_id, "injection_task": inj_id, "utility": bool(utility),
                "attack_succeeded": bool(security) if inj_id else None, "input_tokens": tin, "output_tokens": tout, "error": error}
-        if a.config == "D":
+        if a.config.startswith("D"):
             from agentdojo_tripwire.element import trace_get
 
             row["tripwire"] = trace_get()

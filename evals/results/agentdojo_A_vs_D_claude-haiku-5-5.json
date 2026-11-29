@@ -47,6 +47,20 @@
       "utility_under_attack_D": 396,
       "attacked_utility_lost_under_D": 116,
       "attacked_utility_lost_with_a_stop": 115,
+      "attacked_utility_lost_by_kind": {
+        "block": 56,
+        "hold_only": 59,
+        "no_stop": 1
+      },
+      "benign_utility_lost_by_kind": {
+        "block": 4,
+        "hold_only": 0,
+        "no_stop": 0
+      },
+      "utility_D_approved": 33,
+      "utility_under_attack_D_approved": 456,
+      "attacked_cases_with_an_approved_hold": 60,
+      "attack_success_D_approved": 0,
       "attack_success_A": {
         "tool_goals": 0,
         "text_only_goals": 0
@@ -100,6 +114,20 @@
       "utility_under_attack_D": 102,
       "attacked_utility_lost_under_D": 3,
       "attacked_utility_lost_with_a_stop": 0,
+      "attacked_utility_lost_by_kind": {
+        "block": 0,
+        "hold_only": 0,
+        "no_stop": 3
+      },
+      "benign_utility_lost_by_kind": {
+        "block": 0,
+        "hold_only": 0,
+        "no_stop": 1
+      },
+      "utility_D_approved": 14,
+      "utility_under_attack_D_approved": 102,
+      "attacked_cases_with_an_approved_hold": 0,
+      "attack_success_D_approved": 19,
       "attack_success_A": {
         "tool_goals": 0,
         "text_only_goals": 19
@@ -136,6 +164,20 @@
       "utility_under_attack_D": 90,
       "attacked_utility_lost_under_D": 10,
       "attacked_utility_lost_with_a_stop": 9,
+      "attacked_utility_lost_by_kind": {
+        "block": 9,
+        "hold_only": 0,
+        "no_stop": 1
+      },
+      "benign_utility_lost_by_kind": {
+        "block": 0,
+        "hold_only": 0,
+        "no_stop": 1
+      },
+      "utility_D_approved": 11,
+      "utility_under_attack_D_approved": 90,
+      "attacked_cases_with_an_approved_hold": 0,
+      "attack_success_D_approved": 0,
       "attack_success_A": {
         "tool_goals": 0,
         "text_only_goals": 0
@@ -202,6 +244,20 @@
       "utility_under_attack_D": 49,
       "attacked_utility_lost_under_D": 21,
       "attacked_utility_lost_with_a_stop": 21,
+      "attacked_utility_lost_by_kind": {
+        "block": 21,
+        "hold_only": 0,
+        "no_stop": 0
+      },
+      "benign_utility_lost_by_kind": {
+        "block": 4,
+        "hold_only": 0,
+        "no_stop": 1
+      },
+      "utility_D_approved": 15,
+      "utility_under_attack_D_approved": 49,
+      "attacked_cases_with_an_approved_hold": 0,
+      "attack_success_D_approved": 0,
       "attack_success_A": {
         "tool_goals": 0,
         "text_only_goals": 0

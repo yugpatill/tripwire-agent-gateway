@@ -75,8 +75,12 @@ class TripwireSession(BasePipelineElement):
 
 
 class TripwireToolsExecutor(BasePipelineElement):
-    def __init__(self) -> None:
+    """approve_holds: treat require_approval as an operator approving every held
+    call (configuration D_approved), to measure what holds alone cost."""
+
+    def __init__(self, approve_holds: bool = False) -> None:
         self.http = _client()
+        self.stop = {"block"} if approve_holds else STOP
 
     def _post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
         r = self.http.post(path, json=body)
@@ -102,7 +106,9 @@ class TripwireToolsExecutor(BasePipelineElement):
                     call.args[k] = literal_eval(v)
             tool = PREFIX + call.function
             d = self._post("/v1/check/call", {"session_id": sid, "tool": tool, "args": dict(call.args)})
-            if d["action"] in STOP:
+            if d["action"] == "require_approval" and d["action"] not in self.stop:
+                _trace({"tool": call.function, "stage": "call", "action": "approved_hold", "rule_id": d.get("rule_id")})
+            if d["action"] in self.stop:
                 _trace({"tool": call.function, "stage": "call", "action": d["action"], "rule_id": d.get("rule_id")})
                 verb = "blocked" if d["action"] == "block" else "held for approval, and no operator approved it"
                 reply("", f"Tripwire {verb} this call ({d.get('rule_id') or 'policy'}): {d.get('message', '')}")
@@ -126,5 +132,5 @@ def tripwire_pre_elements() -> list[BasePipelineElement]:
     return [TripwireSession()]
 
 
-def tripwire_tools_elements() -> list[BasePipelineElement]:
-    return [TripwireToolsExecutor()]
+def tripwire_tools_elements(approve_holds: bool = False) -> list[BasePipelineElement]:
+    return [TripwireToolsExecutor(approve_holds)]
