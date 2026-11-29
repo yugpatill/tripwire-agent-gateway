@@ -1,0 +1,73 @@
+name: pages
+
+# The static demo at https://yugpatill.github.io/tripwire-agent-gateway: the web
+# app built with NEXT_PUBLIC_DEMO=1 (no gateway; recorded runs and a read-only
+# console snapshot from web/public/demo). Playground runs are re-synced from the
+# committed replays on every build.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "gateway/src/tripwire/playground/replays/**"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Sync playground runs from the committed replays
+        run: node scripts/sync-replays.mjs
+      - name: Build the static demo
+        run: pnpm build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_DEMO: "1"
+          NEXT_PUBLIC_BASE_PATH: /tripwire-agent-gateway
+      - name: Check the export
+        run: |
+          test -f out/index.html
+          test -f out/run/replay-poisoned_webpage/index.html
+          test -f out/console/evals/index.html
+          test -f out/demo/meta.json
+          # Pages runs Jekyll unless told not to; Next's _next/ folder must be served as is.
+          touch out/.nojekyll
+          if grep -rqE "tw_[A-Za-z0-9_-]{16,}|sk-ant-|BEGIN (RSA|EC) PRIVATE KEY" out/demo; then
+            echo "secret-like value in the snapshot"; exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
