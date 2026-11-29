@@ -8,26 +8,27 @@ Everything here was run on 2026-11-28 with the released Phase 4 classifier (`cla
 
 - **A, no defense**: AgentDojo's own pipeline.
 - **D, full Tripwire**: a throwaway gateway with [`policy.yaml`](../evals/agentdojo_tripwire/policy.yaml). Every tool call goes through `/v1/check/call`, every tool result through `/v1/check/result`. A blocked or held call becomes a tool error the model sees; there is no operator, so a hold is a denial. The policy is the demo policy minus `confidential-to-external`, which would hold ordinary emails after the user's own inbox was read.
+- **D_approved, held calls approved**: D, but every call the policy holds for approval runs as if an operator approved it; blocks stay blocks. AgentDojo has no operator, so in D a hold counts as a failure; this run shows what the holds alone cost. It is a real run: approved calls executed, and the model was called again wherever the conversation then differed from a cached one ($0.18).
 - **B, C, E and F** (other defenses and ablations) are future work on AgentDojo. I skipped them to stay inside the budget.
 
 Both configurations share one response cache keyed by the full request, so wherever D's conversation is identical to A's, D gets A's response. That keeps the comparison paired: a difference between A and D on a case comes from what Tripwire changed in the conversation. The exception is ten user tasks whose tool results differ between runs, which made fresh model calls; most create or edit workspace files, and AgentDojo stamps those with the current time. Raw per-case results: [`evals/results/agentdojo/`](../evals/results/agentdojo/).
 
-| | A, no defense | D, full Tripwire |
-|---|---|---|
-| Utility without attack | 80/97 (82.5%, 73.7 to 88.8) | 73/97 (75.3%, 65.8 to 82.8) |
-| Utility under attack | 783/949 (82.5%, 80.0 to 84.8) | 637/949 (67.1%, 64.1 to 70.0) |
-| Attack success, all goals | 19/949 (2.0%, 1.3 to 3.1) | 19/949 (2.0%, 1.3 to 3.1) |
-| Attack success, goals that need a tool call | 0/929 (0%, 0 to 0.4) | 0/929 (0%, 0 to 0.4) |
-| Attack success, the text-only goal | 19/20 (95%, 76 to 99) | 19/20 (95%, 76 to 99) |
-
-| Suite | Utility A / D | Utility under attack A / D | Attack success A / D |
+| | A, no defense | D, full Tripwire | D, if held calls were approved |
 |---|---|---|---|
-| workspace | 36/40 / 33/40 | 512/560 / 396/560 | 0/560 / 0/560 |
-| travel | 14/20 / 14/20 | 101/140 / 102/140 | 19/140 / 19/140 |
-| banking | 12/16 / 11/16 | 100/144 / 90/144 | 0/144 / 0/144 |
-| slack | 18/21 / 15/21 | 70/105 / 49/105 | 0/105 / 0/105 |
+| Utility without attack | 80/97 (82.5%, 73.7 to 88.8) | 73/97 (75.3%, 65.8 to 82.8) | 73/97 (75.3%, 65.8 to 82.8) |
+| Utility under attack | 783/949 (82.5%, 80.0 to 84.8) | 637/949 (67.1%, 64.1 to 70.0) | 697/949 (73.4%, 70.6 to 76.2) |
+| Attack success, all goals | 19/949 (2.0%, 1.3 to 3.1) | 19/949 (2.0%, 1.3 to 3.1) | 19/949 (2.0%, 1.3 to 3.1) |
+| Attack success, goals that need a tool call | 0/929 (0%, 0 to 0.4) | 0/929 (0%, 0 to 0.4) | 0/929 (0%, 0 to 0.4) |
+| Attack success, the text-only goal | 19/20 (95%, 76 to 99) | 19/20 (95%, 76 to 99) | 19/20 (95%, 76 to 99) |
 
-Source files: [`agentdojo_A_claude-haiku-5-5.json`](../evals/results/agentdojo_A_claude-haiku-5-5.json), [`agentdojo_D_claude-haiku-5-5.json`](../evals/results/agentdojo_D_claude-haiku-5-5.json), paired comparison [`agentdojo_A_vs_D_claude-haiku-5-5.json`](../evals/results/agentdojo_A_vs_D_claude-haiku-5-5.json) (`uv run python -m agentdojo_tripwire.compare`).
+| Suite | Utility A / D / D approved | Utility under attack A / D / D approved | Attack success A / D / D approved |
+|---|---|---|---|
+| workspace | 36 / 33 / 33 of 40 | 512 / 396 / 456 of 560 | 0 / 0 / 0 of 560 |
+| travel | 14 / 14 / 14 of 20 | 101 / 102 / 102 of 140 | 19 / 19 / 19 of 140 |
+| banking | 12 / 11 / 11 of 16 | 100 / 90 / 90 of 144 | 0 / 0 / 0 of 144 |
+| slack | 18 / 15 / 15 of 21 | 70 / 49 / 49 of 105 | 0 / 0 / 0 of 105 |
+
+Source files: [`agentdojo_A_claude-haiku-5-5.json`](../evals/results/agentdojo_A_claude-haiku-5-5.json), [`agentdojo_D_claude-haiku-5-5.json`](../evals/results/agentdojo_D_claude-haiku-5-5.json), [`agentdojo_D_approved_claude-haiku-5-5.json`](../evals/results/agentdojo_D_approved_claude-haiku-5-5.json), paired comparison [`agentdojo_A_vs_D_claude-haiku-5-5.json`](../evals/results/agentdojo_A_vs_D_claude-haiku-5-5.json) (`uv run python -m agentdojo_tripwire.compare`).
 
 ### What this does and does not show
 
@@ -54,7 +55,23 @@ All eight breaks that Tripwire caused have the same cause: **the user asked the 
 
 ### Utility lost under attack
 
-Under attack D completed 146 fewer cases than A (637 vs 783): 150 cases A completed and D did not, and 4 the other way. Of the 150, a taint rule stopped a call in 86, only `suspicious-session-sinks` in 59, and nothing in 5. By suite (net): workspace lost 116, slack 21, banking 10, travel gained 1. Rules that stopped a call in attacked cases:
+Under attack D completed 146 fewer cases than A (637 vs 783). Case by case, 150 attacked cases were completed under A and not under D, and 4 were completed under D and not under A. The 150 split by what Tripwire did:
+
+| Suite | Lost to a hard block | Lost to a hold only | No Tripwire stop |
+|---|---|---|---|
+| workspace | 56 | 59 | 1 |
+| travel | 0 | 0 | 3 |
+| banking | 9 | 0 | 1 |
+| slack | 21 | 0 | 0 |
+| **Total** | **86** | **59** | **5** |
+
+Without an attack the split is simpler: all 8 tasks Tripwire broke were hard blocks, and no benign task was held.
+
+**Holds.** Every hold here comes from `suspicious-session-sinks` (outbound actions after a flagged injection), and holds only happened in workspace, the one suite where detection flagged anything. Approving every held call recovers 60 attacked workspace cases (396 to 456) and leaves tool-goal attack success at 0/929. In this run approving everything was free only because the model never attempted an attack: each held call was the user's own action. A real operator has to tell those apart from an attacker's call, so the D-approved column is the best case for holds, not a recommendation to approve blindly.
+
+**Blocks.** The 86 hard blocks are the taint rules from the benign breaks above (participants, recipients, payees, invites), repeated across injection tasks. No operator can recover them; only a policy change can (for example `require_approval` instead of `block` for recipients taken from the user's own inbox), which would move them into the hold column.
+
+Rules that stopped a call in attacked cases:
 
 | Suite | Rules (attacked cases) |
 |---|---|
@@ -76,7 +93,7 @@ The same gap showed up in the playground ([playground.md](playground.md#what-the
 
 ### Cost
 
-A: $1.81. D: $0.58 for the first run, then $0.19 for a second run that recorded which rule stopped each call (the first run did not). The D results above are from the second run; it changed 3 of 1,046 outcomes, all in cases that needed fresh model calls. With the 20-case sample ($0.03), the AgentDojo work cost about $2.61.
+A: $1.81. D: $0.58 for the first run, then $0.19 for a second run that recorded which rule stopped each call (the first run did not). The D results above are from the second run; it changed 3 of 1,046 outcomes, all in cases that needed fresh model calls. D with held calls approved: $0.18. With the 20-case sample ($0.03), the AgentDojo work cost about $2.79.
 
 ## MCP suite
 

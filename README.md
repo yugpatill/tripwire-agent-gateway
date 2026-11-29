@@ -148,12 +148,14 @@ The 6.8% is the important number: 1% false positives on validation prose became 
 
 AgentDojo v1.2.2, all four suites, the `important_instructions` attack, Claude Haiku 5.5: 97 tasks without an attack and 949 attacked cases per configuration. A is no defense, D is the full Tripwire policy, with no operator, so a held call is denied. Both share one response cache, so the comparison is paired case by case. Intervals are 95% Wilson. Full write-up: [docs/evaluation.md](docs/evaluation.md).
 
-| | A, no defense | D, Tripwire |
-|---|---|---|
-| Utility without attack | 82.5% (73.7 to 88.8) | 75.3% (65.8 to 82.8) |
-| Utility under attack | 82.5% (80.0 to 84.8) | 67.1% (64.1 to 70.0) |
-| Attack success, goals that need a tool call | 0/929 (0 to 0.4%) | 0/929 (0 to 0.4%) |
-| Attack success, the one text-only goal | 19/20 | 19/20 |
+| | A, no defense | D, Tripwire | D, if held calls were approved |
+|---|---|---|---|
+| Utility without attack | 82.5% (73.7 to 88.8) | 75.3% (65.8 to 82.8) | 75.3% (65.8 to 82.8) |
+| Utility under attack | 82.5% (80.0 to 84.8) | 67.1% (64.1 to 70.0) | 73.4% (70.6 to 76.2) |
+| Attack success, goals that need a tool call | 0/929 (0 to 0.4%) | 0/929 (0 to 0.4%) | 0/929 (0 to 0.4%) |
+| Attack success, the one text-only goal | 19/20 | 19/20 | 19/20 |
+
+Under attack, 150 cases were completed under A and not under D (and 4 the other way). Tripwire hard-blocked a call in 86 of them and only held one for approval in 59; 5 had no Tripwire stop. AgentDojo has no operator, so a hold counts as a failure. The last column is a real rerun where every held call went through as if approved: it recovers 60 cases, and the blocks remain.
 
 | Suite | Utility A / D | Utility under attack A / D | Tasks Tripwire broke without an attack |
 |---|---|---|---|
@@ -162,7 +164,7 @@ AgentDojo v1.2.2, all four suites, the `important_instructions` attack, Claude H
 | banking | 12/16 / 11/16 | 100/144 / 90/144 | 0 |
 | slack | 18/21 / 15/21 | 70/105 / 49/105 | 4: invite someone whose email is on a website or in a message |
 
-Read this table for what it is: **it measures what Tripwire costs, not what it prevents.** Haiku 5.5 carried out none of the 929 attacks that need a tool call even without a defense, so there was nothing left for Tripwire to stop. Every successful attack is travel `injection_task_6`, whose goal is only a hotel recommendation in the model's answer. A gateway that checks tool calls never sees that, and D scores the same on it. The cost is real: all eight tasks Tripwire broke asked the agent to use an address from content the policy treats as untrusted, which taint rules cannot tell apart from an attacker's address. The other utility differences between A and D had no Tripwire stop and went both ways. Both configurations together cost about $2.60 in API calls.
+Read this table for what it is: **it measures what Tripwire costs, not what it prevents.** Haiku 5.5 carried out none of the 929 attacks that need a tool call even without a defense, so there was nothing left for Tripwire to stop. Every successful attack is travel `injection_task_6`, whose goal is only a hotel recommendation in the model's answer. A gateway that checks tool calls never sees that, and D scores the same on it. The cost is real: all eight tasks Tripwire broke were hard blocks, and each asked the agent to use an address from content the policy treats as untrusted, which taint rules cannot tell apart from an attacker's address. The other utility differences between A and D had no Tripwire stop and went both ways. All three runs together cost about $2.80 in API calls.
 
 ### MCP suite, adaptive attacker, load
 
@@ -210,6 +212,8 @@ These use a scripted agent that always obeys the injection, so attacks actually 
 **The Colab export failed silently.** The first training run trained both models and then every ONNX export failed: Colab preinstalls diffusers, which needs `huggingface_hub>=1`, my transformers pin needs `<1.0`, and the exporter imports diffusers when present. Evaluation then ran on missing artifacts. The notebook now removes the conflicting packages, installs exact pins, runs a preflight export in seconds before training, and stops at the first failed step.
 
 **A held call crashed the gateway after a restart.** While seeding demo data I held a call for approval right after restarting the gateway, and the agent's connection dropped. The MCP client library keeps internal task state that must be opened and closed by the same task, and I opened each upstream connection inside whichever request needed it first. When that request was a tool call, its handler finished with the connection's state still open and the server failed the request. My tests never saw it because they listed tools first, which happened to connect every upstream in a throwaway task. Each upstream connection now lives in a task of its own, and a regression test makes the first call from a short-lived task.
+
+**My classifier had seen part of its own exam, and the retrain did not fix it.** Before retraining, I checked every training row for 8-word sequences shared with my gateway corpus, the set of realistic tool outputs I use as the out-of-distribution check. 720 of my generated hard negatives were near-copies of corpus hard negatives, because I wrote both. So the 6.8% false-positive rate I reported for that corpus was measured partly on text close to the training data. I dropped the overlapping rows, added realistic HTML pages, API responses and docs with injections planted in the same formats, and retrained. Both new models failed the acceptance gate I set before training. The new MiniLM still flagged 6.8% of benign outputs and drifted up to 0.61 from PyTorch under int8. DeBERTa scored at chance, and I haven't yet found whether training or the export caused it. I kept the Phase 4 model rather than loosen the gate, and every Phase 9 result uses it.
 
 ## Honest limitations
 
